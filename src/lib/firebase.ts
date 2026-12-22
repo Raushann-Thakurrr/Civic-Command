@@ -8,6 +8,8 @@ import {
 import {
   getFirestore,
   initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   doc,
   getDocFromServer,
 } from 'firebase/firestore';
@@ -32,12 +34,20 @@ export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfi
 export const auth = getAuth(app);
 function createDb() {
   try {
-    // Long-polling prevents 10s WebChannel stalls in sandboxed preview iframes & campus/mobile proxies
     return initializeFirestore(app, {
       experimentalForceLongPolling: true,
+      localCache: persistentLocalCache({
+        tabManager: persistentMultipleTabManager(),
+      }),
     });
   } catch {
-    return getFirestore(app);
+    try {
+      return initializeFirestore(app, {
+        experimentalForceLongPolling: true,
+      });
+    } catch {
+      return getFirestore(app);
+    }
   }
 }
 export const db = createDb();
