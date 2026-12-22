@@ -1,0 +1,123 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Individual account record for each logged-in user across Citizen, Municipality, Contractor, and Inspector portals.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "role": { "type": "string", "enum": ["citizen", "municipality", "contractor", "inspector"] },
+        "name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 180 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "department": { "type": "string", "maxLength": 120 },
+        "wardOrZone": { "type": "string", "maxLength": 120 },
+        "language": { "type": "string", "maxLength": 16 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "lastLoginAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["uid", "role", "name", "email"]
+    },
+    "Complaint": {
+      "title": "Complaint",
+      "description": "Unified civic complaint record synced in real time across all 4 portals.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "title": { "type": "string", "maxLength": 200 },
+        "domain": { "type": "string", "enum": ["Waste", "Drainage", "Traffic", "Government Land"] },
+        "subType": { "type": "string", "maxLength": 160 },
+        "customIssueType": { "type": "string", "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 4000 },
+        "reportedBy": { "type": "string", "maxLength": 120 },
+        "reportedByUid": { "type": "string", "maxLength": 128 },
+        "reportedByRole": { "type": "string", "enum": ["citizen", "municipality", "contractor", "inspector"] },
+        "priority": { "type": "string", "enum": ["Low", "Medium", "High", "Critical"] },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Under Review", "Verified", "Assigned", "In Progress", "Disputed", "Resolved"]
+        },
+        "progressPercent": { "type": "number", "minimum": 0, "maximum": 100 },
+        "targetValue": { "type": "number", "minimum": 1 },
+        "completedValue": { "type": "number", "minimum": 0 },
+        "unit": { "type": "string", "maxLength": 40 },
+        "evidenceDataUrls": { "type": "array", "maxItems": 10 },
+        "updates": { "type": "array", "maxItems": 200 }
+      },
+      "required": ["id", "title", "domain", "status", "progressPercent"]
+    },
+    "InspectionReport": {
+      "title": "InspectionReport",
+      "description": "Field verification and dispute inspection report submitted with live photo evidence.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80 },
+        "complaintId": { "type": "string", "maxLength": 64 },
+        "inspectorUid": { "type": "string", "maxLength": 128 },
+        "inspectorName": { "type": "string", "maxLength": 120 },
+        "verifiedProgress": { "type": "number", "minimum": 0, "maximum": 100 },
+        "finalDecision": { "type": "string", "maxLength": 200 },
+        "remarks": { "type": "string", "maxLength": 2000 },
+        "livePhotoDataUrl": { "type": "string", "maxLength": 250000 },
+        "liveLocation": { "type": "string", "maxLength": 300 },
+        "submittedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "complaintId", "inspectorName", "verifiedProgress", "finalDecision"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "Real-time cross-portal alerts for complaint, progress, dispute, and inspection events.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80 },
+        "targetRoles": { "type": "array" },
+        "title": { "type": "string", "maxLength": 200 },
+        "message": { "type": "string", "maxLength": 1000 },
+        "complaintId": { "type": "string", "maxLength": 64 },
+        "type": { "type": "string", "enum": ["info", "success", "warning", "alert"] },
+        "timestamp": { "type": "string", "maxLength": 64 },
+        "read": { "type": "boolean" }
+      },
+      "required": ["id", "targetRoles", "title", "message", "type"]
+    },
+    "FeedbackItem": {
+      "title": "FeedbackItem",
+      "description": "Citizen rating and comments linked to a complaint.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80 },
+        "complaintId": { "type": "string", "maxLength": 64 },
+        "complaintTitle": { "type": "string", "maxLength": 200 },
+        "rating": { "type": "number", "minimum": 1, "maximum": 5 },
+        "comment": { "type": "string", "maxLength": 2000 },
+        "submittedBy": { "type": "string", "maxLength": 120 },
+        "submittedByUid": { "type": "string", "maxLength": 128 },
+        "submittedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "complaintId", "rating", "comment", "submittedBy"]
+    },
+    "MunicipalSettings": {
+      "title": "MunicipalSettings",
+      "description": "Shared city label, SLA hours, and workflow rules.",
+      "type": "object",
+      "properties": {
+        "cityLabel": { "type": "string", "maxLength": 120 },
+        "autoAssignByDomain": { "type": "boolean" },
+        "slaHighPriorityHours": { "type": "number" },
+        "slaMediumPriorityHours": { "type": "number" },
+        "slaLowPriorityHours": { "type": "number" },
+        "requireInspectorBeforeClose": { "type": "boolean" },
+        "publicTransparencyEnabled": { "type": "boolean" }
+      },
+      "required": ["cityLabel"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": { "schema": "UserProfile", "description": "One document per authenticated user account." },
+    "/complaints/{complaintId}": { "schema": "Complaint", "description": "Shared live complaints across all 4 portals." },
+    "/inspections/{inspectionId}": { "schema": "InspectionReport", "description": "Submitted inspector reports with live photos." },
+    "/notifications/{notificationId}": { "schema": "NotificationItem", "description": "Real-time cross-portal alerts." },
+    "/feedback/{feedbackId}": { "schema": "FeedbackItem", "description": "Citizen feedback records." },
+    "/settings/{settingId}": { "schema": "MunicipalSettings", "description": "Shared municipal configuration (doc id: municipality)." }
+  }
+}

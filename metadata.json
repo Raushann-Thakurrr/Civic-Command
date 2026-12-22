@@ -1,0 +1,6 @@
+{
+  "name": "Civic Command",
+  "description": "Unified smart city civic management platform connecting Citizens, Municipality, Contractors, and Inspectors in one workspace.",
+  "requestFramePermissions": ["camera", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

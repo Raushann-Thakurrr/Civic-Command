@@ -1,0 +1,95 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function validRole(role) {
+      return role in ['citizen', 'municipality', 'contractor', 'inspector'];
+    }
+
+    // Connection test doc (read-only ping)
+    match /test/connection {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // User accounts: each signed-in user reads/manages their own profile.
+    // Signed-in staff can view directory names/roles in the same app.
+    match /users/{uid} {
+      allow read: if isSignedIn();
+      allow create, update: if isOwner(uid)
+        && request.resource.data.uid == uid
+        && validRole(request.resource.data.role)
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 120
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 180;
+      allow delete: if false;
+    }
+
+    // Shared civic complaints visible across all 4 portals
+    match /complaints/{complaintId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.id is string
+        && request.resource.data.id.size() <= 64
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 200
+        && request.resource.data.domain in ['Waste', 'Drainage', 'Traffic', 'Government Land']
+        && request.resource.data.status in ['Pending', 'Under Review', 'Verified', 'Assigned', 'In Progress', 'Disputed', 'Resolved']
+        && request.resource.data.progressPercent >= 0
+        && request.resource.data.progressPercent <= 100;
+      allow update: if isSignedIn()
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.progressPercent >= 0
+        && request.resource.data.progressPercent <= 100;
+      allow delete: if false;
+    }
+
+    // Inspector verification reports
+    match /inspections/{inspectionId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn()
+        && request.resource.data.complaintId is string
+        && request.resource.data.verifiedProgress >= 0
+        && request.resource.data.verifiedProgress <= 100;
+      allow delete: if false;
+    }
+
+    // Cross-portal notifications
+    match /notifications/{notificationId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 200;
+      allow update: if isSignedIn();
+      allow delete: if false;
+    }
+
+    // Citizen feedback ratings
+    match /feedback/{feedbackId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.comment is string
+        && request.resource.data.comment.size() <= 2000;
+      allow update, delete: if false;
+    }
+
+    // Shared municipal settings
+    match /settings/{settingId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn()
+        && request.resource.data.cityLabel is string
+        && request.resource.data.cityLabel.size() <= 120;
+      allow delete: if false;
+    }
+  }
+}
